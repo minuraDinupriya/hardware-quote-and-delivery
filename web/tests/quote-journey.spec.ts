@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test("a retry, a delivered price and a reserved lorry slot", async ({ page, browser, baseURL }, info) => {
+  const password = process.env.E2E_STAFF_PASSWORD;
+  if (!password) throw new Error("Set E2E_STAFF_PASSWORD to the test shop's staff password.");
+  const name = "Demo Builder " + randomUUID().slice(0, 8);
+  const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  const start = info.project.name === "mobile" ? "09:00" : "14:00";
+  const end = info.project.name === "mobile" ? "10:00" : "15:00";
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Building materials delivered to your site" })).toBeVisible();
+  await page.getByRole("link", { name: "Get a delivery quote" }).click();
+  await page.getByRole("button", { name: /Help me build a list/ }).click();
+  await page.getByLabel("Quantity").fill("800");
+  await page.getByRole("button", { name: "Continue to delivery details" }).click();
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Phone number").fill("0770000000");
+  await page.getByLabel("Delivery village or landmark").fill("Demo Lane");
+  await page.getByLabel("Preferred delivery date").fill(day);
+
+  await page.route("**/api/requests", route => route.abort("failed"), { times: 1 });
+  await page.getByRole("button", { name: "Send quote request" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("retry");
+  await page.getByRole("button", { name: "Send quote request" }).click();
+  await expect(page.getByRole("heading", { name: "Request received" })).toBeVisible();
+  const reference = (await page.locator(".eyebrow").innerText()).trim();
+
+  const staff = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  try {
+    const counter = await staff.newPage();
+    await counter.goto("/staff/");
+    await counter.getByLabel("Username").fill(process.env.E2E_STAFF_USER ?? "owner");
+    await counter.getByLabel("Password", { exact: true }).fill(password);
+    await counter.getByRole("button", { name: "Sign in", exact: true }).click();
+    const row = counter.getByRole("button", { name: new RegExp(reference) });
+    await expect(row).toHaveCount(1);
+    await row.click();
+    await counter.getByLabel("Unit price").fill("50");
+    await counter.getByLabel("Lorry delivery charge").fill("4000");
+    await counter.getByLabel("From", { exact: true }).fill(start);
+    await counter.getByLabel("To", { exact: true }).fill(end);
+    await counter.getByRole("button", { name: "Preview customer quote" }).click();
+    await expect(counter.locator(".grand")).toContainText("44,000.00");
+    await counter.getByRole("button", { name: "Issue quote" }).click();
+    await counter.getByRole("button", { name: "Get customer link" }).click();
+    await page.goto(await counter.getByLabel("Private customer link").inputValue());
+    await page.getByRole("button", { name: "Accept quote" }).click();
+    await expect(page.getByText("Awaiting booking")).toBeVisible();
+    await counter.getByRole("button", { name: "Refresh request" }).click();
+    await counter.getByRole("button", { name: "Confirm lorry booking" }).click();
+    await expect(counter.getByRole("heading", { name: "Lorry booking" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Scheduled", { exact: true })).toBeVisible();
+    await counter.getByRole("button", { name: "Back to workspace" }).click();
+    await counter.getByRole("button", { name: "Lorry diary" }).click();
+    await counter.getByLabel("Diary date").fill(day);
+    await expect(counter.getByRole("button", { name: new RegExp(name) })).toContainText("800 pieces");
+    await expect(page.locator("body")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await staff.close();
+  }
+});

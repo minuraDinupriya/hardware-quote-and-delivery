@@ -1,0 +1,72 @@
+name: Verify shop workflow
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start an isolated PostgreSQL database
+        run: |
+          password=$(openssl rand -hex 24)
+          staff=$(openssl rand -hex 24)
+          secret=$(openssl rand -hex 32)
+          for value in "$password" "$staff" "$secret"; do echo "::add-mask::$value"; done
+          {
+            echo "DB_PASSWORD=$password"
+            echo "TEST_DB_PASSWORD=$password"
+            echo "STAFF_PASSWORD=$staff"
+            echo "E2E_STAFF_PASSWORD=$staff"
+            echo "QUOTE_LINK_SECRET=$secret"
+          } >> "$GITHUB_ENV"
+          docker run -d --name shop-db -p 127.0.0.1:5432:5432 -e POSTGRES_DB=wasantha \
+            -e POSTGRES_USER=wasantha -e POSTGRES_PASSWORD="$password" postgres:17-alpine
+          for i in {1..40}; do
+            if docker exec shop-db pg_isready -h 127.0.0.1 -U wasantha -d wasantha; then break; fi
+            sleep 1
+          done
+          docker exec shop-db createdb -U wasantha shop_tests
+      - name: Install, lint and build the storefront
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm run typecheck
+      - name: Verify and package the API with the web export
+        env:
+          TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/shop_tests
+          TEST_DB_USER: wasantha
+        run: mvn -B -f backend/pom.xml verify
+      - name: Exercise the mobile and desktop journey
+        working-directory: web
+        env:
+          SECURE_COOKIES: "false"
+        run: |
+          npx playwright install --with-deps chromium
+          java -jar ../backend/target/hardware-0.1.0.jar > "$RUNNER_TEMP/shop.log" 2>&1 &
+          shop_pid=$!
+          trap 'kill "$shop_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:8080/api/materials > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8080/api/materials > /dev/null
+          npm run e2e
