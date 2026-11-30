@@ -11,7 +11,7 @@ export function Header({ staff = false }: { staff?: boolean }) {
   return <header className="site-header"><div className="header-inner">
     <Link href="/" aria-label="Wasantha Hardware home"><Brand /></Link>
     <nav aria-label="Main navigation">{staff ? <Link href="/staff/">Staff workspace</Link> :
-      <><Link href="/#materials">Materials</Link>{phone && <a href={`tel:${phone}`}>Call the shop</a>}
+      <><Link className="nav-materials" href="/#materials">Materials</Link>{phone && <a className="nav-phone" aria-label="Call the shop" href={`tel:${phone}`}>Call<span> the shop</span></a>}
         <Link className="nav-quote" href="/request/">Request a quote</Link></>}</nav>
   </div></header>;
 }

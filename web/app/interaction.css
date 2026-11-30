@@ -52,6 +52,7 @@ legend { font-weight:750; margin-bottom:.6rem; }
  .hero-content { padding-top:105px; }
  .header-inner { padding:0 .9rem; }
  nav { gap:.75rem; }
+ .nav-materials, .nav-phone span { display:none; }
  .lorry-band, .material-fields, .two-col { grid-template-columns:minmax(0,1fr); }
  .owner-head { align-items:flex-start; flex-wrap:wrap; gap:.65rem; }
  .owner-tabs { display:flex; }
