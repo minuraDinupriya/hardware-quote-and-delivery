@@ -29,7 +29,7 @@ class StaffAccess {
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/index.txt", "/request", "/request/**",
-                                "/staff", "/staff/**", "/quote", "/quote/**", "/_next/**", "/images/**", "/favicon.png").permitAll()
+                                "/staff", "/staff/**", "/quote", "/quote/**", "/_next/**", "/images/**", "/fonts/**", "/favicon.png").permitAll()
                         .requestMatchers("/api/staff/**").hasRole("STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/session", "/api/materials", "/api/customer/quote").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests", "/api/customer/accept").permitAll()
