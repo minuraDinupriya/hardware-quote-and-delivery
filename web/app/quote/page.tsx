@@ -7,26 +7,41 @@ import { formatSlot, stageText, type CustomerQuote } from "@/lib/types";
 
 export default function QuotePage() {
   const [quote, setQuote] = useState<CustomerQuote | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [shareText, setShareText] = useState("");
   const phone = process.env.NEXT_PUBLIC_SHOP_PHONE;
   useEffect(() => {
+    function openLink() {
+      setQuote(null);
+      setShareText("");
+      setError("");
+      setToken(window.location.hash.slice(1));
+    }
+    openLink();
+    window.addEventListener("hashchange", openLink);
+    return () => window.removeEventListener("hashchange", openLink);
+  }, []);
+  useEffect(() => {
+    if (token === null) return;
     let active = true;
     setError("");
-    const token = window.location.hash.slice(1);
     if (!token) { setError("Open the private quote link sent by the shop."); return; }
     api<CustomerQuote>("/customer/quote", { headers: { "X-Quote-Token": token } })
       .then(result => { if (active) setQuote(result); })
       .catch(e => { if (active) setError(reason(e)); });
     return () => { active = false; };
-  }, [refresh]);
+  }, [refresh, token]);
   async function accept() {
+    if (!token || token !== window.location.hash.slice(1)) return;
     setBusy(true); setError("");
     try {
-      setQuote(await api<CustomerQuote>("/customer/accept", { method: "POST", headers: { "X-Quote-Token": window.location.hash.slice(1) } }));
-    } catch (e) { setError(reason(e)); } finally { setBusy(false); }
+      const accepted = await api<CustomerQuote>("/customer/accept", { method: "POST", headers: { "X-Quote-Token": token } });
+      if (token === window.location.hash.slice(1)) setQuote(accepted);
+    } catch (e) { if (token === window.location.hash.slice(1)) setError(reason(e)); }
+    finally { setBusy(false); }
   }
   async function share() {
     if (!quote) return;

@@ -57,8 +57,10 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     await counter.getByRole("button", { name: "Lorry diary" }).click();
     await counter.getByLabel("Diary date").fill(day);
     await expect(counter.getByRole("button", { name: new RegExp(name) })).toContainText("800 pieces");
-    await expect(page.locator("body")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.evaluate(() => { window.location.hash = "expired-link"; });
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("invalid or has expired");
+    await expect(page.getByRole("region", { name: "Delivered price" })).toHaveCount(0);
   } finally {
     await staff.close();
   }
