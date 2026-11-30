@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wasantha
+      POSTGRES_USER: wasantha
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - shop-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wasantha -d wasantha"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SHOP_PHONE: ${NEXT_PUBLIC_SHOP_PHONE:-}
+        NEXT_PUBLIC_SHOP_MAP_URL: ${NEXT_PUBLIC_SHOP_MAP_URL:-}
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/wasantha
+      DB_USER: wasantha
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      STAFF_USER: ${STAFF_USER:-owner}
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?Set STAFF_PASSWORD in .env}
+      QUOTE_LINK_SECRET: ${QUOTE_LINK_SECRET:?Set QUOTE_LINK_SECRET in .env}
+      SECURE_COOKIES: ${SECURE_COOKIES:-true}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  shop-data:

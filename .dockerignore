@@ -1,0 +1,15 @@
+**
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!web/
+!web/**
+web/node_modules/
+web/.next/
+web/out/
+web/test-results/
+web/playwright-report/
+web/**/*.tsbuildinfo
+**/.env
+**/.env.*
