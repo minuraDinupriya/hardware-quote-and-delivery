@@ -12,7 +12,7 @@ FROM maven:3.9-eclipse-temurin-21 AS api
 WORKDIR /build/api
 COPY backend/pom.xml ./
 COPY backend/src ./src
-COPY --from=web /build/web/out ./src/main/resources/static
+COPY --from=web /build/web/out /build/web/out
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre
