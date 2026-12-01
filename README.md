@@ -54,8 +54,18 @@ The `web/` directory contains the storefront. The `backend/` directory contains 
 
 Backend tests default to an isolated H2 database in PostgreSQL mode. To run them against PostgreSQL, supply `TEST_DATABASE_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD` for a fresh, disposable database. The CI workflow provisions PostgreSQL, builds the combined application and runs the browser journeys against a separate empty shop database. The browser tests create real records and bookings, so use a disposable shop each run.
 
+### PostgreSQL restore drill
+
+From the repository root, use Bash (Git Bash on Windows) with OpenSSL, Maven, JDK 21 and a running Docker engine with Linux containers.
+
+```bash
+bash scripts/test-postgres-restore.sh
+```
+
+The drill books a fictional 800-brick order, backs it up with `pg_dump`, and restores it into a fresh PostgreSQL 17 database. It signs in through the staff API and checks the original reference, LKR 44,000 quote, JPEG checksum, and lorry diary entry. The script removes its temporary container and backup when it exits. GitHub Actions runs the same drill.
+
 ## Before a live pilot
 
 Use the owner’s confirmed contact details and units. Put HTTPS in front of the app, set `SECURE_COOKIES=true`, configure a publicly reachable site URL, and restrict sign-in attempts and anonymous uploads at the reverse proxy. Keep the database private. Store credentials and the signing key outside Git.
 
-Verify a `pg_dump` by restoring it into a separate database and opening a test request and its photo. Rehearse restarting and reverting the application image against a compatible schema. Check that startup failures are visible and logs exclude customer details. Test a quote link on the customer’s phone through to a booked delivery before using real orders.
+Configure recurring backups on the pilot host and keep a protected copy outside the database host. Restore one of those backups into a separate database and open a fictional request and its photo. Rehearse restarting and reverting the application image against a compatible schema. Check that startup failures are visible and logs exclude customer details. Test a quote link on the customer’s phone through to a booked delivery before using real orders.

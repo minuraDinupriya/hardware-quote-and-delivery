@@ -10,48 +10,14 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.web.FilterChainProxy;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
-class AccessIntegrationTest {
-    @DynamicPropertySource
-    static void config(DynamicPropertyRegistry props) { TestSettings.configure(props); }
-
-    @Autowired WebApplicationContext context;
-    @Autowired FilterChainProxy security;
+class AccessIntegrationTest extends StaffApiTestSupport {
     @Autowired Clock clock;
-    final JsonMapper json = new JsonMapper();
-    MockMvc mvc;
-    MockHttpSession session;
-
-    @BeforeEach
-    void browser() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
-        session = new MockHttpSession();
-    }
-
-    String csrf() throws Exception {
-        return json.readTree(mvc.perform(get("/api/session").session(session)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString()).get("csrf").asString();
-    }
-
-    void login() throws Exception {
-        mvc.perform(post("/api/staff/login").session(session).header("X-CSRF-TOKEN", csrf())
-                .param("username", "owner").param("password", TestSettings.PASSWORD)).andExpect(status().isNoContent());
-    }
 
     @Test
     void anonymousStaffReadsAreBlockedAndLoginAndLogoutRequireCsrf() throws Exception {
