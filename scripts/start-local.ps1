@@ -19,14 +19,17 @@ try {
     }
     docker compose up --build -d
     if ($LASTEXITCODE -ne 0) { throw 'Docker Compose could not start the shop. Check Docker Desktop and retry.' }
+    $binding = docker compose port app 8080
+    if ($LASTEXITCODE -ne 0 -or -not $binding) { throw 'Could not find the local shop port.' }
+    $shopUrl = "http://$($binding.Trim())"
     $ready = $false
     for ($attempt = 0; $attempt -lt 45; $attempt++) {
         try {
-            $null = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/materials' -TimeoutSec 2
+            $null = Invoke-RestMethod -Uri "$shopUrl/api/materials" -TimeoutSec 2
             $ready = $true
             break
         } catch { Start-Sleep -Seconds 2 }
     }
     if (-not $ready) { throw 'The app did not become ready. Run docker compose logs app to inspect startup.' }
-    Write-Output 'Wasantha Hardware is ready at http://127.0.0.1:8080/'
+    Write-Output "Wasantha Hardware is ready at $shopUrl/"
 } finally { Pop-Location }

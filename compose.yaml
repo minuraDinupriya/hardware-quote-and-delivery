@@ -28,7 +28,7 @@ services:
       QUOTE_LINK_SECRET: ${QUOTE_LINK_SECRET:?Set QUOTE_LINK_SECRET in .env}
       SECURE_COOKIES: ${SECURE_COOKIES:-true}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${SHOP_HTTP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
