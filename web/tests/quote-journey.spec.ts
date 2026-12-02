@@ -45,7 +45,16 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     await expect(counter.locator(".grand")).toContainText("44,000.00");
     await counter.getByRole("button", { name: "Issue quote" }).click();
     await counter.getByRole("button", { name: "Get customer link" }).click();
-    await page.goto(await counter.getByLabel("Private customer link").inputValue());
+    const link = new URL(await counter.getByLabel("Private customer link").inputValue());
+    const expectedOrigin = process.env.NEXT_PUBLIC_SHOP_ORIGIN?.trim() || counter.url();
+    expect(link.origin).toBe(new URL(expectedOrigin).origin);
+    expect(link.pathname).toBe("/quote/");
+    expect(link.search).toBe("");
+    expect(link.hash.length).toBeGreaterThan(1);
+    const share = new URL((await counter.getByRole("link", { name: "Share on WhatsApp" }).getAttribute("href"))!);
+    expect(share.searchParams.get("text")).toContain(link.href);
+    // Exercise this run's disposable database even when the build advertises a public hostname.
+    await page.goto(new URL(link.pathname + link.hash, baseURL).href);
     await page.getByRole("button", { name: "Accept quote" }).click();
     await expect(page.getByText("Awaiting booking")).toBeVisible();
     await counter.getByRole("button", { name: "Refresh request" }).click();

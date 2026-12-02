@@ -18,7 +18,9 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
     setBusy(true); setError("");
     try {
       const { token } = await api<{ token: string }>(path + "/link");
-      setLink(window.location.origin + "/quote/#" + token);
+      const url = new URL("/quote/", process.env.NEXT_PUBLIC_SHOP_ORIGIN || window.location.origin);
+      url.hash = token;
+      setLink(url.href);
     } catch (e) { setError(reason(e)); } finally { setBusy(false); }
   }
   async function book(e: FormEvent) {

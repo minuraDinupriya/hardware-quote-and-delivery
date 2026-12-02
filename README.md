@@ -64,8 +64,47 @@ bash scripts/test-postgres-restore.sh
 
 The drill books a fictional 800-brick order, backs it up with `pg_dump`, and restores it into a fresh PostgreSQL 17 database. It signs in through the staff API and checks the original reference, LKR 44,000 quote, JPEG checksum, and lorry diary entry. The script removes its temporary container and backup when it exits. GitHub Actions runs the same drill.
 
+### Rehearse a release rollback
+
+Build and retain the previous and candidate app images with separate version tags from their respective checkouts. From the candidate checkout, run the following with Docker running and Node 22.12 or newer. Substitute your two local image tags.
+
+```bash
+npm ci --prefix web
+node web/scripts/test-release-rollback.mjs wasantha-hardware:previous wasantha-hardware:candidate
+```
+
+The rehearsal uses a new Compose project, random credentials, a loopback port and a disposable PostgreSQL volume. It issues a quote on the previous image, accepts it and books the lorry on the candidate, and starts a deliberately misconfigured candidate to check its exit status and diagnostic. It then switches back to the previous image and reads the customer quote with its original token and the booking through the staff diary API against the same database.
+
+### Revert the app on a pilot host
+
+Before switching releases, record the running app image ID and retain it under a unique local tag. Check the candidate's Flyway migrations and rehearse the image pair against the resulting schema. An incompatible schema requires its own recovery plan. Keep the database credentials and quote signing key available across releases.
+
+```bash
+# In the same Compose project, before updating the app
+previous_id=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")
+previous_tag="wasantha-hardware:rollback-${previous_id#sha256:}"
+docker image tag "$previous_id" "$previous_tag"
+echo "$previous_tag"
+```
+
+Record the printed tag with the release. If the candidate needs reverting, set `previous_tag` to the recorded value in the current shell and recreate just the app service. Use the same project name and environment as the running shop.
+
+```bash
+SHOP_APP_IMAGE="$previous_tag" docker compose -f compose.yaml -f compose.release.yaml up -d --no-build --pull never --no-deps app
+address=$(docker compose port app 8080)
+curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 "http://$address/api/materials"
+```
+
+Sign back in at the counter, open a known fictional booking and check its original private link. The app restart starts new staff sessions. The PostgreSQL volume holds the shop records.
+
+### Investigate a failed shop request
+
+When the API catches a database or transaction failure, the customer or staff member sees an error reference. Search for that reference in `docker compose logs app`. The matching entry identifies the controller operation and Spring exception type. For a connection failure, check `docker compose ps` and PostgreSQL availability. For a write failure, check the database schema and the applied migrations. Use the reference when sharing an incident report so the customer's phone number, list photo and private link stay private.
+
 ## Before a live pilot
 
-Use the owner’s confirmed contact details and units. Put HTTPS in front of the app, set `SECURE_COOKIES=true`, configure a publicly reachable site URL, and restrict sign-in attempts and anonymous uploads at the reverse proxy. Keep the database private. Store credentials and the signing key outside Git.
+Ask the owner to price one familiar delivery on the demo and confirm the units, delivery fee, booking step and customer-facing language. Set the shop's phone and Maps link using the public contact settings in `.env.example`.
+
+Set `NEXT_PUBLIC_SHOP_ORIGIN` to the shop's public HTTPS origin and rebuild the storefront. Staff can then open the counter using a local address and still share a customer link that works on a phone. Leaving the setting blank uses the staff browser's origin for local demos. On the pilot host, put HTTPS in front of the app, set `SECURE_COOKIES=true`, and restrict sign-in attempts and anonymous uploads at the reverse proxy. Keep the database private. Store credentials and the signing key outside Git.
 
 Configure recurring backups on the pilot host and keep a protected copy outside the database host. Restore one of those backups into a separate database and open a fictional request and its photo. Rehearse restarting and reverting the application image against a compatible schema. Check that startup failures are visible and logs exclude customer details. Test a quote link on the customer’s phone through to a booked delivery before using real orders.

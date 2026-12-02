@@ -18,6 +18,7 @@ services:
       args:
         NEXT_PUBLIC_SHOP_PHONE: ${NEXT_PUBLIC_SHOP_PHONE:-}
         NEXT_PUBLIC_SHOP_MAP_URL: ${NEXT_PUBLIC_SHOP_MAP_URL:-}
+        NEXT_PUBLIC_SHOP_ORIGIN: ${NEXT_PUBLIC_SHOP_ORIGIN:-}
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/wasantha
       DB_USER: wasantha
@@ -27,7 +28,7 @@ services:
       QUOTE_LINK_SECRET: ${QUOTE_LINK_SECRET:?Set QUOTE_LINK_SECRET in .env}
       SECURE_COOKIES: ${SECURE_COOKIES:-true}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${SHOP_HTTP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy

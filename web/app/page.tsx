@@ -31,7 +31,7 @@ export default function Home() {
         <h3>{m.name}</h3><p>Request by {m.unit}</p></a>)}</div>
     </section>
     <section className="lorry-band"><div><h2>Our lorry. Your site.</h2>
-      <p>Tell us your village or nearest landmark. The shop will confirm a delivery window with your quote.</p></div>
+      <p>Tell us your village or nearest landmark. Your quote includes the lorry charge and a proposed delivery time.</p></div>
       <a className="button secondary" href="/request/">Price my delivery</a></section>
   </main><footer><Brand /><div className="footer-links">
     {phone && <a href={`tel:${phone}`}>Call the shop</a>}
