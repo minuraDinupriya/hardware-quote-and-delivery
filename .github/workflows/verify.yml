@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SHOP_ORIGIN: https://quotes.example.test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

@@ -139,7 +139,7 @@ export default function RequestPage() {
         onChange={e => setDetails({ ...details, destination: e.target.value })} />
       <Field label="Preferred delivery date" type="date" min={localDay()} value={details.preferredDate} required
         onChange={e => setDetails({ ...details, preferredDate: e.target.value })} />
-      <p className="helper-text">The shop will confirm the price and delivery time before you commit.</p>
+      <p className="helper-text">You’ll receive a delivered price and a proposed time. The shop books the lorry after you accept.</p>
       <Notice message={error} /><button className="button primary" disabled={busy}>{busy ? "Sending…" : "Send quote request"}</button>
       <button className="text-link" type="button" disabled={busy} onClick={() => go(photo ? "photo" : "list")}>Back to material list</button>
     </form></Shell>;

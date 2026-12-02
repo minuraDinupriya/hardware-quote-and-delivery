@@ -18,6 +18,7 @@ services:
       args:
         NEXT_PUBLIC_SHOP_PHONE: ${NEXT_PUBLIC_SHOP_PHONE:-}
         NEXT_PUBLIC_SHOP_MAP_URL: ${NEXT_PUBLIC_SHOP_MAP_URL:-}
+        NEXT_PUBLIC_SHOP_ORIGIN: ${NEXT_PUBLIC_SHOP_ORIGIN:-}
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/wasantha
       DB_USER: wasantha
