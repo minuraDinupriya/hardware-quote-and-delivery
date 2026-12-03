@@ -29,7 +29,7 @@ export function Field({ label, suffix, ...input }: InputHTMLAttributes<HTMLInput
 export function Notice({ message }: { message: string }) {
   return message ? <p role="alert" className="notice">{message}</p> : null;
 }
-export function QuoteCard({ bill, slot, reference }: { bill: Bill; slot: Slot; reference: string }) {
+export function QuoteCard({ bill, slot, reference, confirmed = false }: { bill: Bill; slot: Slot; reference: string; confirmed?: boolean }) {
   return <section className="quote-card" aria-label="Delivered price">
     <div className="quote-top"><div><span>QUOTE</span><strong>{reference}</strong></div></div>
     {bill.items.map((line, i) => <div className="quote-item" key={i}>
@@ -40,6 +40,6 @@ export function QuoteCard({ bill, slot, reference }: { bill: Bill; slot: Slot; r
       <div><span>Lorry delivery</span><b>{formatMoney(bill.deliveryFee)}</b></div>
       <div className="grand"><span>Delivered total</span><b>{formatMoney(bill.total)}</b></div>
     </div>
-    <div className="delivery-window"><div><span>Proposed delivery · Sri Lanka time</span><b>{formatSlot(slot)}</b></div></div>
+    <div className="delivery-window"><div><span>{confirmed ? "Confirmed delivery" : "Proposed delivery"} · Sri Lanka time</span><b>{formatSlot(slot)}</b></div></div>
   </section>;
 }

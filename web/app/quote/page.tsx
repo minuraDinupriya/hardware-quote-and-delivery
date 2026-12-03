@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Notice, QuoteCard, Shell } from "@/components/ui";
 import { api, reason } from "@/lib/api";
-import { formatSlot, stageText, type CustomerQuote } from "@/lib/types";
+import { stageText, type CustomerQuote } from "@/lib/types";
 
 export default function QuotePage() {
   const [quote, setQuote] = useState<CustomerQuote | null>(null);
@@ -55,11 +55,9 @@ export default function QuotePage() {
     <Notice message={error} />{!quote && !error && <p role="status">Opening your quote…</p>}
     {quote && <div className="panel-stack">
       <p className="status blue">{stageText[quote.stage]}</p>
-      <QuoteCard bill={quote.bill} slot={quote.proposed} reference={quote.reference} />
-      {quote.stage === "QUOTED"
-        ? <button className="button primary" onClick={accept} disabled={busy}>{busy ? "Accepting…" : "Accept quote"}</button>
-        : <div className="info-note"><p><b>{quote.scheduled ? "Lorry booking" : "Quote accepted"}</b><br />
-          {quote.scheduled ? formatSlot(quote.scheduled) : "The shop can now book a delivery window."}</p></div>}
+      <QuoteCard bill={quote.bill} slot={quote.scheduled ?? quote.proposed} reference={quote.reference} confirmed={!!quote.scheduled} />
+      {quote.stage === "QUOTED" && <button className="button primary" onClick={accept} disabled={busy}>{busy ? "Accepting…" : "Accept quote"}</button>}
+      {quote.stage === "ACCEPTED" && <div className="info-note"><p><b>Quote accepted</b><br />The shop can now book a delivery window.</p></div>}
       <div className="detail-tools"><button className="text-link" onClick={share}>Share material list</button>
         {phone && <a className="text-link" href={`tel:${phone}`}>Ask the shop a question</a>}</div>
       {shareText && <label className="field"><span>Copy this material list</span><textarea readOnly value={shareText} rows={4} onFocus={e => e.target.select()} /></label>}
