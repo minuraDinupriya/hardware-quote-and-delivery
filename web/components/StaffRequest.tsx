@@ -52,6 +52,10 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
       <WindowFields label="Book the lorry" slot={slot} onChange={setSlot} />
       <button className="button primary" disabled={busy}>Confirm lorry booking</button></form>}
     {detail.scheduled && <div className="form-card"><h2>Lorry booking</h2><p>{formatSlot(detail.scheduled)}</p>
+      {r.stage === "SCHEDULED" && <a className="button secondary" target="_blank" rel="noreferrer"
+        href={`https://wa.me/${detail.phone.slice(1)}?text=${encodeURIComponent(
+          `Wasantha Hardware: your lorry delivery for ${r.reference} is confirmed for ${formatSlot(detail.scheduled)} (Sri Lanka time).`
+        )}`}>Share booking on WhatsApp</a>}
       {nextStage[r.stage] && <button className="button primary" disabled={busy} onClick={progress}>Mark as {stageText[nextStage[r.stage]!].toLowerCase()}</button>}</div>}
     <Notice message={error} />
   </div>;
