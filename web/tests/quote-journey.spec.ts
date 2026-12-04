@@ -58,6 +58,21 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     await page.getByRole("button", { name: "Accept quote" }).click();
     await expect(page.getByText("Awaiting booking")).toBeVisible();
     await counter.getByRole("button", { name: "Refresh request" }).click();
+    const diary = counter.getByRole("region", { name: "Existing lorry bookings" });
+    await expect(diary.getByRole("heading")).toBeVisible();
+    // Exercise a diary outage and recovery on another day without changing the real booking.
+    const otherDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const otherDiary = "**/api/staff/deliveries?date=" + otherDay;
+    await counter.route(otherDiary, route => route.fulfill({ json: [{ slot: { day: otherDay, start: "11:00", end: "12:00" } }] }));
+    await counter.route(otherDiary, route => route.abort("failed"), { times: 1 });
+    await counter.getByLabel("Delivery date", { exact: true }).fill(otherDay);
+    await expect(diary.getByRole("alert")).toContainText("Could not load the diary");
+    await diary.getByRole("button", { name: "Refresh diary" }).click();
+    await expect(diary).toContainText("11:00–12:00");
+    await counter.getByLabel("Delivery date", { exact: true }).fill(day);
+    await expect(diary.getByText("Checking the lorry diary…")).toHaveCount(0);
+    await expect(diary.getByRole("alert")).toHaveCount(0);
+    await expect(diary).not.toContainText("11:00–12:00");
     const bookedStart = info.project.name === "mobile" ? "09:30" : "14:30";
     await expect(counter.getByRole("link", { name: "Share booking on WhatsApp" })).toHaveCount(0);
     await counter.getByLabel("From", { exact: true }).fill(bookedStart);

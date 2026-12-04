@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
-import { api, post, reason } from "@/lib/api";
+import { api, ApiError, post, reason } from "@/lib/api";
 import { formatDay, formatSlot, nextStage, stageText, type Detail, type Material, type Slot } from "@/lib/types";
 import { Notice, QuoteCard } from "./ui";
 import { PricingForm, WindowFields } from "./PricingForm";
+import { BookedWindows } from "./BookedWindows";
 
 export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catalog: Material[]; saved: (d: Detail) => void }) {
   const { request: r } = detail;
@@ -13,6 +14,7 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
+  const [diaryVersion, setDiaryVersion] = useState(0);
   const [slot, setSlot] = useState<Slot>(() => detail.proposed ?? { day: r.preferredDate, start: "", end: "" });
   async function shareLink() {
     setBusy(true); setError("");
@@ -26,7 +28,10 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
   async function book(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError("");
     try { saved(await post<Detail>(path + "/schedule", slot)); }
-    catch (ex) { setError(reason(ex)); } finally { setBusy(false); }
+    catch (ex) {
+      setError(reason(ex));
+      if (ex instanceof ApiError && ex.status === 409) setDiaryVersion(n => n + 1);
+    } finally { setBusy(false); }
   }
   async function progress() {
     setBusy(true); setError("");
@@ -50,6 +55,7 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
     </div>}
     {r.stage === "ACCEPTED" && <form className="panel-stack" onSubmit={book}>
       <WindowFields label="Book the lorry" slot={slot} onChange={setSlot} />
+      {slot.day && <BookedWindows key={slot.day + "/" + diaryVersion} day={slot.day} refresh={() => setDiaryVersion(n => n + 1)} />}
       <button className="button primary" disabled={busy}>Confirm lorry booking</button></form>}
     {detail.scheduled && <div className="form-card"><h2>Lorry booking</h2><p>{formatSlot(detail.scheduled)}</p>
       {r.stage === "SCHEDULED" && <a className="button secondary" target="_blank" rel="noreferrer"
