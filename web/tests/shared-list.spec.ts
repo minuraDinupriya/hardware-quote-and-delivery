@@ -4,9 +4,8 @@ test("a homeowner opens and edits a mason's list before requesting a quote", asy
   await page.goto("/request/#bricks");
   await page.getByLabel("Quantity").fill("800");
   await page.getByRole("button", { name: "Add another material" }).click();
-  const second = page.getByRole("group", { name: "Item 2" });
-  await second.getByLabel("Material", { exact: true }).selectOption("sand");
-  await second.getByLabel("Quantity").fill("1.25");
+  await page.getByRole("combobox").nth(1).selectOption("sand");
+  await page.getByLabel("Quantity").nth(1).fill("1.25");
   await page.getByRole("button", { name: "Share material list" }).click();
   const link = new URL(await page.getByLabel("Link to this material list").inputValue());
   expect(link.origin).toBe(new URL(process.env.NEXT_PUBLIC_SHOP_ORIGIN || page.url()).origin);
