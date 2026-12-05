@@ -23,7 +23,7 @@ test("a homeowner opens and edits a mason's list before requesting a quote", asy
     await recipient.getByRole("button", { name: "Back to material list" }).click();
     await expect(quantities.first()).toHaveValue("600");
     await recipient.goto("/request/#materials?bricks=800&unknown=2");
-    await expect(recipient.getByRole("alert")).toContainText("could not be opened");
+    await expect(recipient.getByRole("main").getByRole("alert")).toContainText("could not be opened");
     await expect(quantities).toHaveCount(1);
     await expect(quantities).toHaveValue("");
   } finally { await homeowner.close(); }
