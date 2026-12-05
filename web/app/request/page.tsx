@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Field, Notice, Shell } from "@/components/ui";
 import { api, reason } from "@/lib/api";
 import { localDay, type Material } from "@/lib/types";
+import { materialListLink, readMaterialList, type MaterialRow as Row } from "@/lib/shared-list";
 
 type Step = "choose" | "list" | "photo" | "details" | "done";
-type Row = { code: string; quantity: string };
 const newRow = (code = "bricks"): Row => ({ code, quantity: "" });
 
 export default function RequestPage() {
@@ -16,6 +16,7 @@ export default function RequestPage() {
   const [catalog, setCatalog] = useState<Material[]>([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [rows, setRows] = useState<Row[]>([newRow()]);
+  const [shareLink, setShareLink] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [details, setDetails] = useState({ name: "", phone: "", destination: "", preferredDate: "" });
@@ -28,6 +29,7 @@ export default function RequestPage() {
   useEffect(() => {
     const entry = window.location.hash.slice(1);
     if (entry === "photo") setStep("photo");
+    if (entry.startsWith("materials?")) setStep("list");
     if (["list", "bricks", "sand", "cement"].includes(entry)) {
       setRows([newRow(entry === "list" ? "bricks" : entry)]);
       setStep("list");
@@ -40,6 +42,24 @@ export default function RequestPage() {
       .catch(e => { if (active) setError(reason(e)); });
     return () => { active = false; };
   }, [loadAttempt]);
+
+  useEffect(() => {
+    if (!catalog.length) return;
+    function openSharedList() {
+      if (!window.location.hash.startsWith("#materials?")) return;
+      const items = readMaterialList(window.location.hash, catalog);
+      key.current = "";
+      setDetails({ name: "", phone: "", destination: "", preferredDate: "" });
+      setRows(items ?? [newRow(catalog[0].code)]);
+      setPhoto(null);
+      setShareLink("");
+      setStep("list");
+      setError(items ? "" : "This shared list could not be opened. You can build a new list below.");
+    }
+    openSharedList();
+    window.addEventListener("hashchange", openSharedList);
+    return () => window.removeEventListener("hashchange", openSharedList);
+  }, [catalog]);
 
   useEffect(() => {
     if (!photo) { setPhotoUrl(""); return; }
@@ -107,7 +127,14 @@ export default function RequestPage() {
     </div></Shell>;
 
   if (step === "list") return <Shell title="Build your material list" eyebrow="Step 1 of 2">
-    <form className="form-card" onSubmit={e => { e.preventDefault(); go("details"); }}>
+    <form className="form-card" onChange={() => setShareLink("")} onSubmit={e => {
+      e.preventDefault();
+      const button = (e.nativeEvent as SubmitEvent).submitter;
+      if (button instanceof HTMLButtonElement && button.value === "share") {
+        setShareLink(materialListLink(rows, process.env.NEXT_PUBLIC_SHOP_ORIGIN || window.location.origin));
+      } else go("details");
+    }}>
+      {catalog.length > 0 && <Notice message={error} />}
       {!catalog.length && <><p role="status">Loading materials…</p><Notice message={error} />
         {error && <button type="button" className="text-link" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading materials</button>}</>}
       {catalog.length > 0 && rows.map((row, i) => {
@@ -118,14 +145,20 @@ export default function RequestPage() {
           </select></label>
           <Field label="Quantity" type="number" inputMode="decimal" step={10 ** -material.scale} min={10 ** -material.scale}
             max="999999999" required value={row.quantity} suffix={material.unit} onChange={e => changeRow(i, { quantity: e.target.value })} />
-          {rows.length > 1 && <button className="text-link" type="button" onClick={() => setRows(rows.filter((_, k) => k !== i))}>Remove item</button>}
+          {rows.length > 1 && <button className="text-link" type="button" onClick={() => { setShareLink(""); setRows(rows.filter((_, k) => k !== i)); }}>Remove item</button>}
         </fieldset>;
       })}
       {rows.length < catalog.length && <button className="add-row" type="button" onClick={() => {
         const next = catalog.find(m => !rows.some(row => row.code === m.code));
+        setShareLink("");
         if (next) setRows([...rows, newRow(next.code)]);
       }}>+ Add another material</button>}
       <button className="button primary" disabled={!catalog.length}>Continue to delivery details</button>
+      <button className="button secondary" type="submit" value="share" disabled={!catalog.length}>Share material list</button>
+      {shareLink && <div className="panel-stack">
+        <label className="field"><span>Link to this material list</span><input readOnly value={shareLink} onFocus={e => e.target.select()} /></label>
+        <a className="text-link" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("My material list for Wasantha Hardware: " + shareLink)}`}>Share on WhatsApp</a>
+      </div>}
       <button type="button" className="text-link" onClick={() => go("choose")}>Choose another method</button>
     </form></Shell>;
 
