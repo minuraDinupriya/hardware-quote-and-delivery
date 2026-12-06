@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Notice, QuoteCard, Shell } from "@/components/ui";
-import { api, reason } from "@/lib/api";
+import { api, ApiError, reason } from "@/lib/api";
 import { stageText, type CustomerQuote } from "@/lib/types";
 
 export default function QuotePage() {
@@ -40,7 +40,15 @@ export default function QuotePage() {
     try {
       const accepted = await api<CustomerQuote>("/customer/accept", { method: "POST", headers: { "X-Quote-Token": token } });
       if (token === window.location.hash.slice(1)) setQuote(accepted);
-    } catch (e) { if (token === window.location.hash.slice(1)) setError(reason(e)); }
+    } catch (e) {
+      if (token === window.location.hash.slice(1)) {
+        if (e instanceof ApiError && e.status === 404) {
+          setQuote(null);
+          setShareText("");
+        }
+        setError(reason(e));
+      }
+    }
     finally { setBusy(false); }
   }
   async function share() {
@@ -62,6 +70,11 @@ export default function QuotePage() {
         {phone && <a className="text-link" href={`tel:${phone}`}>Ask the shop a question</a>}</div>
       {shareText && <label className="field"><span>Copy this material list</span><textarea readOnly value={shareText} rows={4} onFocus={e => e.target.select()} /></label>}
     </div>}
-    <button className="text-link" onClick={() => setRefresh(x => x + 1)}>Refresh quote</button>
+    <button className="text-link" disabled={busy} onClick={() => {
+      setQuote(null);
+      setShareText("");
+      setError("");
+      setRefresh(x => x + 1);
+    }}>Refresh quote</button>
   </Shell>;
 }
