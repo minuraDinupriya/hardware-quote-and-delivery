@@ -15,9 +15,11 @@ export default function RequestPage() {
   const [step, setStep] = useState<Step>("choose");
   const [catalog, setCatalog] = useState<Material[]>([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [catalogError, setCatalogError] = useState("");
   const [rows, setRows] = useState<Row[]>([newRow()]);
   const [shareLink, setShareLink] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [details, setDetails] = useState({ name: "", phone: "", destination: "", preferredDate: "" });
   const [receipt, setReceipt] = useState("");
@@ -38,8 +40,8 @@ export default function RequestPage() {
 
   useEffect(() => {
     let active = true;
-    api<Material[]>("/materials").then(items => { if (active) { setCatalog(items); setError(""); } })
-      .catch(e => { if (active) setError(reason(e)); });
+    api<Material[]>("/materials").then(items => { if (active) setCatalog(items); })
+      .catch(e => { if (active) setCatalogError(reason(e)); });
     return () => { active = false; };
   }, [loadAttempt]);
 
@@ -76,9 +78,14 @@ export default function RequestPage() {
   function changeRow(index: number, delta: Partial<Row>) {
     setRows(rows.map((row, i) => i === index ? { ...row, ...delta } : row));
   }
+  function clearPhoto() {
+    if (photoInput.current) photoInput.current.value = "";
+    setPhoto(null);
+  }
   function pickPhoto(file?: File) {
     if (!file) return;
     if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 4 * 1024 * 1024) {
+      clearPhoto();
       setError("Choose a JPEG or PNG photo up to 4 MB."); return;
     }
     setPhoto(file);
@@ -118,10 +125,10 @@ export default function RequestPage() {
 
   if (step === "photo") return <Shell title="Upload your material list" eyebrow="Step 1 of 2">
     <div className="form-card"><label className="field"><span>{photo ? "Replace photo" : "Choose a photo"}</span>
-      <input type="file" accept="image/jpeg,image/png" onChange={e => pickPhoto(e.target.files?.[0])} /></label>
+      <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={e => pickPhoto(e.target.files?.[0])} /></label>
       <p className="helper-text">JPEG or PNG, up to 4 MB. Make sure the quantities are readable.</p>
       {photo && <div className="photo-preview">{photoUrl && <Image unoptimized width={600} height={400} src={photoUrl} alt="Preview of your material list" />}
-        <button className="text-link" onClick={() => setPhoto(null)}>Remove photo</button></div>}
+        <button className="text-link" onClick={clearPhoto}>Remove photo</button></div>}
       <Notice message={error} /><button className="button primary" disabled={!photo} onClick={() => go("details")}>Continue to delivery details</button>
       <button className="text-link" onClick={() => go("choose")}>Choose another method</button>
     </div></Shell>;
@@ -135,8 +142,8 @@ export default function RequestPage() {
       } else go("details");
     }}>
       {catalog.length > 0 && <Notice message={error} />}
-      {!catalog.length && <><p role="status">Loading materials…</p><Notice message={error} />
-        {error && <button type="button" className="text-link" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading materials</button>}</>}
+      {!catalog.length && <><p role="status">Loading materials…</p><Notice message={catalogError} />
+        {catalogError && <button type="button" className="text-link" onClick={() => { setCatalogError(""); setLoadAttempt(n => n + 1); }}>Retry loading materials</button>}</>}
       {catalog.length > 0 && rows.map((row, i) => {
         const material = catalog.find(m => m.code === row.code) ?? catalog[0];
         return <fieldset className="material-fields" key={i}><legend>Item {i + 1}</legend>
