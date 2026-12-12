@@ -41,7 +41,20 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     await counter.getByLabel("Lorry delivery charge").fill("4000");
     await counter.getByLabel("From", { exact: true }).fill(start);
     await counter.getByLabel("To", { exact: true }).fill(end);
+    let releasePreview!: () => void;
+    const pending = new Promise<void>(resolve => { releasePreview = resolve; });
+    await counter.route("**/preview", async route => {
+      await pending;
+      await route.continue();
+    }, { times: 1 });
     await counter.getByRole("button", { name: "Preview customer quote" }).click();
+    try {
+      await expect(counter.getByLabel("Unit price")).toBeDisabled();
+      await expect(counter.getByLabel("Lorry delivery charge")).toBeDisabled();
+      await expect(counter.getByLabel("From", { exact: true })).toBeDisabled();
+    } finally {
+      releasePreview();
+    }
     await expect(counter.locator(".grand")).toContainText("44,000.00");
     await counter.getByRole("button", { name: "Issue quote" }).click();
     await counter.getByRole("button", { name: "Get customer link" }).click();

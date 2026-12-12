@@ -5,8 +5,8 @@ import { Field, Notice, QuoteCard } from "./ui";
 import { api, post, reason } from "@/lib/api";
 import { localDay, type Bill, type Detail, type Material, type Pricing, type Slot } from "@/lib/types";
 
-export function WindowFields({ label, slot, onChange }: { label: string; slot: Slot; onChange: (s: Slot) => void }) {
-  return <fieldset className="form-card schedule-fields"><legend>{label}</legend>
+export function WindowFields({ label, slot, onChange, disabled }: { label: string; slot: Slot; onChange: (s: Slot) => void; disabled?: boolean }) {
+  return <fieldset className="form-card schedule-fields" disabled={disabled}><legend>{label}</legend>
     <Field type="date" label="Delivery date" required min={localDay()} value={slot.day} onChange={e => onChange({ ...slot, day: e.target.value })} />
     <div className="two-col">
       <Field type="time" label="From" required value={slot.start} onChange={e => onChange({ ...slot, start: e.target.value })} />
@@ -55,7 +55,7 @@ export function PricingForm({ detail, catalog, saved }: { detail: Detail; catalo
   return <form className="panel-stack" onSubmit={preview}><h2>Prepare quote</h2><div className="form-card">
     {items.map((r, i) => {
       const m = catalog.find(m => m.code === r.code);
-      return <fieldset className="panel-stack" key={i}><legend>{isPhoto ? `Photo item ${i + 1}` : m?.name}</legend>
+      return <fieldset className="panel-stack" key={i} disabled={busy}><legend>{isPhoto ? `Photo item ${i + 1}` : m?.name}</legend>
         {isPhoto ? <>
           <label className="field"><span>Material</span><select value={r.code} required onChange={e => update(i, { code: e.target.value, quantity: "" })}>
             {catalog.filter(m => !items.some((row, k) => k !== i && row.code === m.code)).map(m => <option value={m.code} key={m.code}>{m.name}</option>)}
@@ -68,11 +68,11 @@ export function PricingForm({ detail, catalog, saved }: { detail: Detail; catalo
           value={r.price} onChange={e => update(i, { price: e.target.value })} />
       </fieldset>;
     })}
-    {isPhoto && items.length < catalog.length && <button type="button" className="add-row" onClick={() => {
+    {isPhoto && items.length < catalog.length && <button type="button" className="add-row" disabled={busy} onClick={() => {
       const next = catalog.find(m => !items.some(i => i.code === m.code));
       if (next) setItems([...items, { code: next.code, quantity: "", price: "" }]);
     }}>+ Add another material</button>}
-    <Field label="Lorry delivery charge" suffix="LKR" type="number" step=".01" min="0" max="999999999.99" required value={fee} onChange={e => setFee(e.target.value)} />
-    </div><WindowFields label="Proposed delivery window" slot={slot} onChange={setSlot} />
-    <Notice message={error} /><button className="button primary" disabled={busy}>Preview customer quote</button></form>;
+    <Field label="Lorry delivery charge" suffix="LKR" type="number" step=".01" min="0" max="999999999.99" required disabled={busy} value={fee} onChange={e => setFee(e.target.value)} />
+    </div><WindowFields label="Proposed delivery window" slot={slot} onChange={setSlot} disabled={busy} />
+    <Notice message={error} /><button className="button primary" disabled={busy}>{busy ? "Calculating preview…" : "Preview customer quote"}</button></form>;
 }
