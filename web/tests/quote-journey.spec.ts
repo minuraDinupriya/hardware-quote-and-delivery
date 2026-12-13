@@ -89,7 +89,21 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     const bookedStart = info.project.name === "mobile" ? "09:30" : "14:30";
     await expect(counter.getByRole("link", { name: "Share booking on WhatsApp" })).toHaveCount(0);
     await counter.getByLabel("From", { exact: true }).fill(bookedStart);
-    await counter.getByRole("button", { name: "Confirm lorry booking" }).click();
+    const confirmBooking = counter.getByRole("button", { name: "Confirm lorry booking" });
+    const schedule = "**/api/staff/requests/*/schedule";
+    await counter.route(schedule, route => route.abort("failed"), { times: 1 });
+    await confirmBooking.click();
+    await expect(counter.getByRole("main").getByRole("alert")).toContainText("retry");
+    await expect(counter.getByLabel("From", { exact: true })).toHaveValue(bookedStart);
+    await expect(counter.getByRole("heading", { name: "Lorry booking" })).toHaveCount(0);
+
+    // Commit the real booking, then drop its response on the way back to staff.
+    await counter.route(schedule, async route => {
+      const response = await route.fetch();
+      expect(response.ok()).toBeTruthy();
+      await route.abort("failed");
+    }, { times: 1 });
+    await confirmBooking.click();
     await expect(counter.getByRole("heading", { name: "Lorry booking" })).toBeVisible();
     const confirmation = new URL((await counter.getByRole("link", { name: "Share booking on WhatsApp" }).getAttribute("href"))!);
     expect(confirmation.origin + confirmation.pathname).toBe("https://wa.me/94770000000");

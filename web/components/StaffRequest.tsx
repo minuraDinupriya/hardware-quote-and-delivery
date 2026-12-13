@@ -29,6 +29,19 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
     e.preventDefault(); setBusy(true); setError("");
     try { saved(await post<Detail>(path + "/schedule", slot)); }
     catch (ex) {
+      // The booking can commit before the confirmation reaches the browser.
+      if (!(ex instanceof ApiError) || ex.status === 0 || ex.status >= 500 || ex.status === 409) {
+        try {
+          const current = await api<Detail>(path);
+          if (current.scheduled) {
+            saved(current);
+            return;
+          }
+        } catch {
+          setError("Could not verify the booking. Refresh the request before trying again.");
+          return;
+        }
+      }
       setError(reason(ex));
       if (ex instanceof ApiError && ex.status === 409) setDiaryVersion(n => n + 1);
     } finally { setBusy(false); }
@@ -54,7 +67,7 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
         <a className="button primary" target="_blank" rel="noreferrer" href={`https://wa.me/${detail.phone.slice(1)}?text=${encodeURIComponent("Your Wasantha Hardware quote " + r.reference + ": " + link)}`}>Share on WhatsApp</a></>}
     </div>}
     {r.stage === "ACCEPTED" && <form className="panel-stack" onSubmit={book}>
-      <WindowFields label="Book the lorry" slot={slot} onChange={setSlot} />
+      <WindowFields label="Book the lorry" slot={slot} onChange={setSlot} disabled={busy} />
       {slot.day && <BookedWindows key={slot.day + "/" + diaryVersion} day={slot.day} refresh={() => setDiaryVersion(n => n + 1)} />}
       <button className="button primary" disabled={busy}>Confirm lorry booking</button></form>}
     {detail.scheduled && <div className="form-card"><h2>Lorry booking</h2><p>{formatSlot(detail.scheduled)}</p>
