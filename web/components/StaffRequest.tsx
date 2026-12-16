@@ -75,6 +75,10 @@ export function StaffRequest({ detail, catalog, saved }: { detail: Detail; catal
         href={`https://wa.me/${detail.phone.slice(1)}?text=${encodeURIComponent(
           `Wasantha Hardware: your lorry delivery for ${r.reference} is confirmed for ${formatSlot(detail.scheduled)} (Sri Lanka time).`
         )}`}>Share booking on WhatsApp</a>}
+      {r.stage === "ON_THE_WAY" && <a className="button secondary" target="_blank" rel="noreferrer"
+        href={`https://wa.me/${detail.phone.slice(1)}?text=${encodeURIComponent(
+          `Wasantha Hardware: the lorry carrying your materials for ${r.reference} is on the way. Please have someone ready to receive the delivery.`
+        )}`}>Share dispatch on WhatsApp</a>}
       {nextStage[r.stage] && <button className="button primary" disabled={busy} onClick={progress}>Mark as {stageText[nextStage[r.stage]!].toLowerCase()}</button>}</div>}
     <Notice message={error} />
   </div>;

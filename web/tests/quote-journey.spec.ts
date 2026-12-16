@@ -118,7 +118,26 @@ test("a retry, a delivered price and a reserved lorry slot", async ({ page, brow
     await counter.getByRole("button", { name: "Back to workspace" }).click();
     await counter.getByRole("button", { name: "Lorry diary" }).click();
     await counter.getByLabel("Diary date").fill(day);
-    await expect(counter.getByRole("button", { name: new RegExp(name) })).toContainText("800 pieces");
+    const stop = counter.getByRole("button", { name: new RegExp(name) });
+    await expect(stop).toContainText("800 pieces");
+    await stop.click();
+    const dispatch = counter.getByRole("link", { name: "Share dispatch on WhatsApp" });
+    for (const stage of ["Loading", "On the way", "Delivered"]) {
+      await counter.getByRole("button", { name: "Mark as " + stage.toLowerCase() }).click();
+      await expect(counter.getByText(stage, { exact: true })).toBeVisible();
+      if (stage === "On the way") {
+        const message = new URL((await dispatch.getAttribute("href"))!);
+        expect(message.origin + message.pathname).toBe("https://wa.me/94770000000");
+        expect(message.searchParams.get("text")).toContain(reference);
+        expect(message.searchParams.get("text")).toContain("on the way");
+      } else {
+        await expect(dispatch).toHaveCount(0);
+      }
+      await page.getByRole("button", { name: "Refresh quote" }).click();
+      await expect(page.getByText(stage, { exact: true })).toBeVisible();
+      await expect(card).toContainText(bookedStart + "–" + end);
+    }
+    await expect(counter.getByRole("button", { name: /^Mark as/ })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.evaluate(() => { window.location.hash = "expired-link"; });
     await expect(page.getByRole("main").getByRole("alert")).toContainText("invalid or has expired");
